@@ -1,0 +1,9 @@
+# Python e Ambientes Virtuais
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Dados pesados (não sobem para o GitHub)
+data/raw/*.csv
+data/processed/*.csv
