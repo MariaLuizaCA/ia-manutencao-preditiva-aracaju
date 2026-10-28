@@ -68,7 +68,11 @@ PICO_MIN_EVENTO_M3H = 10.0             # eventos com pico menor = vazamento crô
                                        # (não rotulados; ficam em leak_cronico_m3h). Use 0 p/ rotular todos.
 RAMPA_MIN_H = 6.0                      # rampa menor que isso => vazamento abrupto
 FRACAO_PLATO = 0.9                     # "pleno" = 90% do pico de referência (P95 do evento)
-NOMES_ESTADO = {0: "Okay", 1: "Prestes a Vazar (incipiente)", 2: "Vazando (franco)"}
+MODO_ROTULAGEM = os.environ.get("MODO_ROTULAGEM", "binario")  # 'binario' (0=Normal, 1=Vazamento) ou '3estados'
+if MODO_ROTULAGEM == "binario":
+    NOMES_ESTADO = {0: "Operacao Normal (Okay)", 1: "Vazamento / Anomalia Ativa"}
+else:
+    NOMES_ESTADO = {0: "Okay", 1: "Prestes a Vazar (incipiente)", 2: "Vazando (franco)"}
 
 # Split por evento
 PAD_TESTE_DIAS = 7                     # dias de "Okay" incluídos em volta de cada evento no teste
@@ -278,11 +282,16 @@ def extrair_eventos(L):
     return pd.DataFrame(linhas)
 
 
-def rotular(L, eventos):
+def rotular(L, eventos, modo=MODO_ROTULAGEM):
     """
-    estado 2 (franco):    evento rotulado em regime pleno e vazão >= limiar detectável
-    estado 1 (incipiente): evento rotulado em fase de rampa e vazão >= limiar detectável
-    estado 0 (okay):       demais casos (inclui vazamentos crônicos de fundo e vazão < limiar)
+    Classificação Binária (padrão) ou 3 Estados:
+    Se binario:
+      estado 0: Operação Normal (Okay, inclui vazamentos crônicos < limiar)
+      estado 1: Vazamento / Anomalia Ativa (unifica rampa incipiente e platô franco)
+    Se 3estados:
+      estado 2 (franco):    evento rotulado em regime pleno e vazão >= limiar detectável
+      estado 1 (incipiente): evento rotulado em fase de rampa e vazão >= limiar detectável
+      estado 0 (okay):       demais casos
     """
     idx = L.index
     n = len(idx)
@@ -300,7 +309,12 @@ def rotular(L, eventos):
         else:
             q_cronico += s
 
-    estado = np.where(franco, 2, np.where(incip, 1, 0)).astype(np.int8)
+    fase_3estados = np.where(franco, 2, np.where(incip, 1, 0)).astype(np.int8)
+    if modo == "binario":
+        estado = np.where(franco | incip, 1, 0).astype(np.int8)
+    else:
+        estado = fase_3estados
+
     positivo = estado > 0
     # grupo_evento: id de cada bloco contíguo de estado>0 (eventos sobrepostos ficam no mesmo grupo)
     bloco = (pd.Series(positivo).ne(pd.Series(positivo).shift()).cumsum()).to_numpy()
@@ -313,6 +327,7 @@ def rotular(L, eventos):
     y = pd.DataFrame({
         "estado": estado,
         "estado_nome": pd.Series(estado, index=idx).map(NOMES_ESTADO).to_numpy(),
+        "fase_3estados": fase_3estados,
         "leak_total_m3h": L.sum(axis=1).to_numpy(),
         "leak_evento_m3h": q_evento,
         "leak_cronico_m3h": q_cronico,
