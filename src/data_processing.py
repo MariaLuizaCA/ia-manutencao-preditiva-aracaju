@@ -82,10 +82,7 @@ EMBARGO_DIAS = LOOKBACK_MAX_DIAS       # buffer entre treino e teste (>= lookbac
 def aviso(msg):
     print(f"  [AVISO] {msg}")
 
-
-# =============================================================================
 # 1. LEITURA E VALIDAÇÃO
-# =============================================================================
 def ler_tabela(caminho):
     df = pd.read_csv(caminho, sep=";", decimal=",")
     df.columns = df.columns.str.strip()
@@ -186,9 +183,8 @@ def validar_fisica(P, F):
               f"(DN1000 a 1-2 m/s ~ 2.800-5.700 m³/h). Não misture regimes sem normalização.")
 
 
-# =============================================================================
+
 # 2. ATRIBUTOS CAUSAIS (usam apenas t e o passado)
-# =============================================================================
 def baseline_mesmo_horario(df, dias=DIAS_BASELINE):
     """Mediana do mesmo horário nos `dias` anteriores. NaN até haver histórico completo."""
     pilha = np.stack([df.shift(PASSOS_DIA * k).to_numpy(np.float32) for k in range(1, dias + 1)])
@@ -255,9 +251,8 @@ def construir_features(P, F):
     return X.astype(np.float32)
 
 
-# =============================================================================
 # 3. ROTULAGEM POR EVENTO (usa o futuro; permitido só no ALVO)
-# =============================================================================
+
 def extrair_eventos(L):
     linhas = []
     for c in L.columns:
@@ -336,9 +331,9 @@ def rotular(L, eventos, modo=MODO_ROTULAGEM):
     return y
 
 
-# =============================================================================
+
 # 4. SPLIT POR EVENTO COM EMBARGO (para uso no treino)
-# =============================================================================
+
 def splits_por_evento(grupo_evento, pad_dias=PAD_TESTE_DIAS, embargo_dias=EMBARGO_DIAS):
     """
     Gera (id_grupo, idx_treino, idx_teste) tipo leave-one-event-out.
@@ -358,9 +353,8 @@ def splits_por_evento(grupo_evento, pad_dias=PAD_TESTE_DIAS, embargo_dias=EMBARG
         yield int(gid), treino, teste
 
 
-# =============================================================================
 # 5. AUDITORIA DE INTEGRIDADE DA MATRIZ FINAL
-# =============================================================================
+
 def auc_rank(score, y):
     r = pd.Series(np.asarray(score)).rank().to_numpy()
     n1 = int(y.sum())
@@ -433,9 +427,7 @@ def auditar_matriz(X, y, P, F):
     return ok
 
 
-# =============================================================================
 # MAIN
-# =============================================================================
 def main():
     os.makedirs(DATA_PROCESSED_DIR, exist_ok=True)
     print("1) Carregando e validando...")
