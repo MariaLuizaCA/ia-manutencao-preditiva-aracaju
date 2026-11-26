@@ -61,3 +61,11 @@ Os dados passam por um pipeline de tratamento e reescalonamento para simular o c
    ```bash
    python src/data_processing.py
    ```
+
+5. **Executar treinamento, ablação anti-memorização e experimentos de SVM (`SVC`):**
+   ```bash
+   python src/train_logistic.py
+   python src/train_svm.py
+   ```
+
+   Os detalhes metodológicos e resultados das melhorias (atributos físicos invariantes à localização + ajuste de kernels/hiperparâmetros do `SVC`) estão documentados em [`docs/MELHORIAS_MODELO.md`](docs/MELHORIAS_MODELO.md).

@@ -1,5 +1,7 @@
 pandas
 numpy
 scikit-learn
+statsmodels
+scipy
 matplotlib
 openpyxl

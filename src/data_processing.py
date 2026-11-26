@@ -208,16 +208,36 @@ def construir_features(P, F):
 
     agg = pd.DataFrame(index=P.index)
     agg["res_p_media"] = res_p.mean(axis=1)
+    agg["res_p_mediana"] = res_p.median(axis=1)
     agg["res_p_min"] = res_p.min(axis=1)
     agg["res_p_max"] = res_p.max(axis=1)
     agg["res_p_disp"] = res_p.std(axis=1)            # gradiente espacial entre nós
+    agg["res_p_p10"] = res_p.quantile(0.10, axis=1)
+    agg["res_p_p90"] = res_p.quantile(0.90, axis=1)
+    agg["res_p_iqr"] = res_p.quantile(0.75, axis=1) - res_p.quantile(0.25, axis=1)
+    agg["res_p_amplitude"] = agg["res_p_max"] - agg["res_p_min"]
+    agg["res_p_assimetria_inf"] = agg["res_p_min"] - agg["res_p_mediana"]
+    agg["res_p_frac_neg_05"] = (res_p < -0.5).mean(axis=1)
+    agg["res_p_frac_neg_10"] = (res_p < -1.0).mean(axis=1)
+
     agg["dp1h_media"] = dp.mean(axis=1)
     agg["dp1h_min"] = dp.min(axis=1)
     agg["dp1h_max"] = dp.max(axis=1)
+    agg["dp1h_disp"] = dp.std(axis=1)
+    agg["dp1h_assimetria_inf"] = agg["dp1h_min"] - dp.median(axis=1)
+
     w = DIAS_JANELA_Z * PASSOS_DIA
     mu = agg["dp1h_media"].rolling(w, min_periods=PASSOS_DIA).mean()
     sd = agg["dp1h_media"].rolling(w, min_periods=PASSOS_DIA).std().replace(0, np.nan)
     agg["dp1h_media_z"] = (agg["dp1h_media"] - mu) / sd  # anomalia de gradiente (z-score móvel passado)
+
+    mu_rp = agg["res_p_media"].rolling(w, min_periods=PASSOS_DIA).mean()
+    sd_rp = agg["res_p_media"].rolling(w, min_periods=PASSOS_DIA).std().clip(lower=1e-6)
+    agg["res_p_media_z"] = (agg["res_p_media"] - mu_rp) / sd_rp
+
+    mu_rp_min = agg["res_p_min"].rolling(w, min_periods=PASSOS_DIA).mean()
+    sd_rp_min = agg["res_p_min"].rolling(w, min_periods=PASSOS_DIA).std().clip(lower=1e-6)
+    agg["res_p_min_z"] = (agg["res_p_min"] - mu_rp_min) / sd_rp_min
 
     # Vazão: variação 1 h, mínima 24 h (proxy da vazão mínima noturna) e sua variação em 7 dias
     dq.columns = "d1h_" + dq.columns
@@ -226,11 +246,26 @@ def construir_features(P, F):
     qmin.columns = "qmin24h_" + qmin.columns
     mnf_delta.columns = "qmin24h_delta7d_" + mnf_delta.columns
 
+    # Agregações de vazão invariantes à tubulação individual
+    agg["res_q_total"] = res_q.sum(axis=1)
+    agg["res_q_media"] = res_q.mean(axis=1)
+    agg["res_q_max"] = res_q.max(axis=1)
+    mu_rq = agg["res_q_total"].rolling(w, min_periods=PASSOS_DIA).mean()
+    sd_rq = agg["res_q_total"].rolling(w, min_periods=PASSOS_DIA).std().clip(lower=1e-6)
+    agg["res_q_total_z"] = (agg["res_q_total"] - mu_rq) / sd_rq
+
+    agg["dq1h_total"] = dq.sum(axis=1)
+    agg["qmin24h_total"] = qmin.sum(axis=1)
+    agg["qmin24h_delta7d_total"] = mnf_delta.sum(axis=1)
+    agg["qmin24h_delta7d_max"] = mnf_delta.max(axis=1)
+
     # Concordância pressão-vazão: vazamento => P↓ e Q↑ (-1); fechamento => P↑ Q↓ (-1 tb, mas ΔQ<0);
     # partida de bomba => ambos ↑ (+1). Sinal separa os regimes junto com os flags de manobra.
     dq_medio = dq.mean(axis=1)
     agg["concordancia_pq"] = np.sign(agg["dp1h_media"]) * np.sign(dq_medio)
     agg["dq1h_media"] = dq_medio
+    agg["concordancia_res_pq"] = np.sign(agg["res_p_media"]) * np.sign(agg["res_q_total"])
+    agg["indice_vazamento_pq"] = (-agg["res_p_min"]).clip(lower=0.0) * agg["res_q_total"].clip(lower=0.0)
 
     # Manobra operacional (bomba): flag, e minutos desde a última troca de estado
     bomba_on = (bomba > LIMIAR_BOMBA_LIGADA_M3H).astype(np.int8)
