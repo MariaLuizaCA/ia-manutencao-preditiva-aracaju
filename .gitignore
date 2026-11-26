@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 venv/
 
-# Dados pesados (não sobem para o GitHub)
+# Dados pesados e saídas geradas (não sobem para o GitHub)
 data/raw/*.csv
 data/processed/*.csv
+data/processed/*.png

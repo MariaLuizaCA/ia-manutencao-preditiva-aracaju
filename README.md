@@ -68,4 +68,9 @@ Os dados passam por um pipeline de tratamento e reescalonamento para simular o c
    python src/train_svm.py
    ```
 
-   Os detalhes metodológicos e resultados das melhorias (atributos físicos invariantes à localização + ajuste de kernels/hiperparâmetros do `SVC`) estão documentados em [`docs/MELHORIAS_MODELO.md`](docs/MELHORIAS_MODELO.md).
+6. **Executar o benchmark comparativo entre modelos (branch `feature/comparacao-modelos`):**
+   ```bash
+   python src/compare_models.py
+   ```
+
+   Os resultados detalhados estão documentados em [`docs/MELHORIAS_MODELO.md`](docs/MELHORIAS_MODELO.md) (Pontos 1 e 2) e [`docs/COMPARATIVO_MODELOS.md`](docs/COMPARATIVO_MODELOS.md) (Ponto 3).
