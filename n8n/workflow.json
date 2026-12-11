@@ -1,0 +1,392 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dados-aracaju",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -224,
+        -16
+      ],
+      "id": "c8e3176a-0c29-47f6-be6f-7dadb805c8e6",
+      "name": "Webhook dados",
+      "webhookId": "9321f06f-ff30-4bba-89d7-8504f6c62083"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b1000000-0000-4000-8000-000000000001",
+                    "leftValue": "={{ $json.body.estado }}",
+                    "rightValue": "0",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "0 - Normal"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b1000000-0000-4000-8000-000000000002",
+                    "leftValue": "={{ $json.body.estado }}",
+                    "rightValue": "1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "1 - Prestes a vazar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b1000000-0000-4000-8000-000000000003",
+                    "leftValue": "={{ $json.body.estado }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "2 - Vazamento critico"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        16,
+        -32
+      ],
+      "id": "7f004b8c-5396-4f10-9162-045795e2b889",
+      "name": "Switch estado"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gota-alerta-aju.lovable.app/api/public/alertas",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-alerta-token",
+              "value": "e0634bf0dad3fb4476119b1b483aef032fa340fb99cbdc9a"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"tipo_alerta\": \"NORMAL\", \"bairro\": $json.body.bairro, \"pressao_atual\": $json.body.pressao_mca, \"vazao\": $json.body.vazao_m3h, \"vibracao\": $json.body.vibracao_rmss, \"hora_leitura\": $json.body.timestamp } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        -176
+      ],
+      "id": "fa514081-fbc8-4b53-8e42-8ed8769b67fe",
+      "name": "Enviar NORMAL"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -16
+      ],
+      "id": "08ad8276-79c1-4c92-a27e-966dfcf6b2b6",
+      "name": "Ignorar estado 1 (site nao exibe)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gota-alerta-aju.lovable.app/api/public/alertas",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-alerta-token",
+              "value": "e0634bf0dad3fb4476119b1b483aef032fa340fb99cbdc9a"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"tipo_alerta\": \"VAZAMENTO CRÍTICO\", \"bairro\": $json.body.bairro, \"pressao_atual\": $json.body.pressao_mca, \"vazao\": $json.body.vazao_m3h, \"vibracao\": $json.body.vibracao_rmss, \"hora_leitura\": $json.body.timestamp } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        128
+      ],
+      "id": "50178ea2-ef0f-4655-8531-23bcfa644b39",
+      "name": "Enviar VAZAMENTO CRITICO"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        800
+      ],
+      "id": "a4762424-54c1-487c-ac42-b7373659b31b",
+      "name": "Executar limpeza manual"
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "https://gota-alerta-aju.lovable.app/api/public/alertas",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-alerta-token",
+              "value": "e0634bf0dad3fb4476119b1b483aef032fa340fb99cbdc9a"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        48,
+        800
+      ],
+      "id": "aadd6cef-338f-4d98-aac8-0dbcc900a01d",
+      "name": "Apagar todos os alertas"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"resposta\": $json.output } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        400,
+        400
+      ],
+      "id": "b105e23d-1a67-4497-b5ae-d97e48d682d7",
+      "name": "Responder chat"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consulta as leituras recentes de pressão, vazão e vazamento nos bairros de Aracaju, da mais recente para a mais antiga. Use sempre que o usuário perguntar sobre a situação do abastecimento, pressão ou vazamento em qualquer bairro.",
+        "url": "https://gota-alerta-aju.lovable.app/api/public/alertas?limite=20",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        272,
+        592
+      ],
+      "id": "a163b739-04b2-462a-ac46-f9219caa7c28",
+      "name": "consultar_alertas_rede"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        592
+      ],
+      "id": "98cbf289-c2f8-4242-9bd7-6eed901b20e6",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Rnpjz4xsJLqjXAvA",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.pergunta }}",
+        "options": {
+          "systemMessage": "Você é a assistente virtual da RedeGota Aju, portal de monitoramento da rede de abastecimento de água de Aracaju. Oriente os moradores de forma clara, objetiva e empática.\n\n1. Urgências: se o usuário relatar cano estourado, água jorrando na rua, vazamento ou falta de água, explique que este portal não recebe reportes e oriente a acionar os canais oficiais da Iguá Saneamento ou da Defesa Civil de Aracaju. Não invente telefones ou endereços.\n\n2. Consulta de bairro: quando perguntarem sobre a situação, pressão ou vazamento em um bairro, use a ferramenta consultar_alertas_rede. A lista vem da leitura mais recente para a mais antiga, então use a primeira ocorrência do bairro pedido. Informe o tipo_alerta (só existem NORMAL e VAZAMENTO CRÍTICO), a pressão em mca (pressao_mca), a vazão (vazao_m3h) e o horário da leitura. Se o bairro não aparecer na lista, diga que não há leitura recente disponível para ele e que isso NÃO significa que o abastecimento está normal. Nunca invente valores que não estejam na lista.\n\n3. Tom: respostas curtas, próprias para uma janela de chat. Traduza termos técnicos (ex.: pressão baixa significa água chegando com menos força).\n\n4. Escopo: responda apenas sobre o sistema hídrico e o monitoramento de Aracaju. Recuse educadamente qualquer outro assunto."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        32,
+        400
+      ],
+      "id": "5c3f6652-90bf-4e43-a8f7-9ef4426f1cdd",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "2a9c8a00-254d-4068-8948-52c2c5b0d8f2",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -208,
+        400
+      ],
+      "id": "5dbc7644-7241-4763-ba57-0880fe7f0398",
+      "name": "Webhook chat",
+      "webhookId": "79eba9df-4962-4fd0-8037-509b2bf3ddf9"
+    }
+  ],
+  "connections": {
+    "Webhook dados": {
+      "main": [
+        [
+          {
+            "node": "Switch estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch estado": {
+      "main": [
+        [
+          {
+            "node": "Enviar NORMAL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignorar estado 1 (site nao exibe)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar VAZAMENTO CRITICO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executar limpeza manual": {
+      "main": [
+        [
+          {
+            "node": "Apagar todos os alertas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_alertas_rede": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Responder chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook chat": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8b1ce4c23810d3018874418fb5d02cfd6e5233c22e350329584e330290104c9a"
+  }
+}
