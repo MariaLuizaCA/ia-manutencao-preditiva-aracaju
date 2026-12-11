@@ -1,0 +1,12 @@
+- Como enviar os dados gerados para o site n8n? -
+
+Copie e cole o workflow.json no n8n, copie a Production Url do "Webhook dados" e substitua no "n8n.py" na variavel "N8N_WEBHOOK_URL"
+
+- Como por a IA para funcionar? -
+
+Crie uma conta no site "groq.com", gere uma key e coloque-a no n8n em "Groq Chat Model" -> "Connect to Groq" -> API Key
+Obs: Use o modelo "openai/gpt-oss-20b"
+
+- Como limpar os alertas do site? -
+
+Execute o "Executar limpeza manual"
